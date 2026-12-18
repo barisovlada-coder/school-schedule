@@ -10,6 +10,8 @@ targets:
     sources:
       - SchoolScheduleApp.swift
       - ContentView.swift
+      - path: index.html
+        buildPhase: resources
     settings:
       INFOPLIST_FILE: Info.plist
       PRODUCT_BUNDLE_IDENTIFIER: ru.school.schedule
