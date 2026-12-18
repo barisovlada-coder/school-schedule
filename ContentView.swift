@@ -3,14 +3,12 @@ import WebKit
 
 struct ContentView: View {
     var body: some View {
-        WebView(url: URL(string: "https://illustrious-mochi-95e132.netlify.app")!)
+        WebView()
             .ignoresSafeArea()
     }
 }
 
 struct WebView: UIViewRepresentable {
-    let url: URL
-
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
@@ -21,7 +19,15 @@ struct WebView: UIViewRepresentable {
         webView.backgroundColor = UIColor(red: 0.04, green: 0.05, blue: 0.10, alpha: 1)
         webView.scrollView.bounces = false
         webView.navigationDelegate = context.coordinator
-        webView.load(URLRequest(url: url))
+
+        if let htmlPath = Bundle.main.path(forResource: "index", ofType: "html") {
+            let htmlURL = URL(fileURLWithPath: htmlPath)
+            let readAccessURL = htmlURL.deletingLastPathComponent()
+            webView.loadFileURL(htmlURL, allowingReadAccessTo: readAccessURL)
+        } else {
+            webView.loadHTMLString("<h1 style='color:white;font-family:sans-serif;'>index.html не найден</h1>", baseURL: nil)
+        }
+
         return webView
     }
 
@@ -33,12 +39,16 @@ struct WebView: UIViewRepresentable {
         func webView(_ webView: WKWebView,
                      decidePolicyFor navigationAction: WKNavigationAction,
                      decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
-            if let url = navigationAction.request.url,
-               let host = url.host,
-               host != "illustrious-mochi-95e132.netlify.app" {
-                UIApplication.shared.open(url)
-                decisionHandler(.cancel)
-                return
+            if let url = navigationAction.request.url {
+                if url.isFileURL {
+                    decisionHandler(.allow)
+                    return
+                }
+                if let scheme = url.scheme, scheme == "http" || scheme == "https" {
+                    UIApplication.shared.open(url)
+                    decisionHandler(.cancel)
+                    return
+                }
             }
             decisionHandler(.allow)
         }
